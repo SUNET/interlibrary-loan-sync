@@ -36,7 +36,7 @@ services:
       interval: 5s
 
   migrate:
-    image: ghcr.io/sunet/ill-bridge-backend:0.2.7
+    image: ghcr.io/sunet/ill-bridge-backend:0.2.8
     container_name: ill-migrate
     logging: *default-logging
     command: python -m ill_bridge.jobs.migrate
@@ -71,9 +71,13 @@ services:
       ILL_FOLIO_USERNAME_BTH: ${ILL_FOLIO_USERNAME_BTH:-sidecar-module-access-client}
       ILL_FOLIO_REALM_BTH: ${ILL_FOLIO_REALM_BTH:-bth}
       ILL_FOLIO_TENANT_BTH: ${ILL_FOLIO_TENANT_BTH:-bth}
+      ILL_FOLIO_DEFAULT_NUMBER_GENERATOR_BTH: ${ILL_FOLIO_DEFAULT_NUMBER_GENERATOR_BTH:-fcd2d3d5-c7b8-4328-9b4a-067441f35bfb}
+      ILL_FOLIO_DEFAULT_NUMBER_SEQUENCE_BTH: ${ILL_FOLIO_DEFAULT_NUMBER_SEQUENCE_BTH:-29d3841e-9124-4dca-a3e7-db95c4ae5016}
       ILL_FOLIO_USERNAME_HH: ${ILL_FOLIO_USERNAME_HH:-sidecar-module-access-client}
       ILL_FOLIO_REALM_HH: ${ILL_FOLIO_REALM_HH:-diku}
       ILL_FOLIO_TENANT_HH: ${ILL_FOLIO_TENANT_HH:-diku}
+      ILL_FOLIO_DEFAULT_NUMBER_GENERATOR_HH: ${ILL_FOLIO_DEFAULT_NUMBER_GENERATOR_HH:-7253d23c-1b81-4575-83f6-19f61c780caa}
+      ILL_FOLIO_DEFAULT_NUMBER_SEQUENCE_HH: ${ILL_FOLIO_DEFAULT_NUMBER_SEQUENCE_HH:-2721d06b-ab1a-4485-8daa-2f9c6f3a17c6}
       ILL_FOLIO_USERNAME_MDU: ${ILL_FOLIO_USERNAME_MDU:-sidecar-module-access-client}
       ILL_FOLIO_REALM_MDU: ${ILL_FOLIO_REALM_MDU:-diku}
       ILL_FOLIO_TENANT_MDU: ${ILL_FOLIO_TENANT_MDU:-diku}
@@ -91,7 +95,7 @@ services:
         condition: service_healthy
 
   api:
-    image: ghcr.io/sunet/ill-bridge-backend:0.2.7
+    image: ghcr.io/sunet/ill-bridge-backend:0.2.8
     container_name: ill-api
     logging: *default-logging
     command: uvicorn --factory ill_bridge.api.main:create_app --host 0.0.0.0 --port 8000
@@ -107,7 +111,7 @@ services:
         condition: service_completed_successfully
 
   admin-ui:
-    image: ghcr.io/sunet/ill-bridge-ui:0.2.7
+    image: ghcr.io/sunet/ill-bridge-ui:0.2.8
     container_name: ill-admin-ui
     logging: *default-logging
     environment:
@@ -123,7 +127,7 @@ services:
         condition: service_started
 
   procrastinate-tasks:
-    image: ghcr.io/sunet/ill-bridge-backend:0.2.7
+    image: ghcr.io/sunet/ill-bridge-backend:0.2.8
     container_name: ill-procrastinate-tasks
     logging: *default-logging
     command: >
@@ -138,7 +142,7 @@ services:
         condition: service_completed_successfully
 
   scheduler:
-    image: ghcr.io/sunet/ill-bridge-backend:0.2.7
+    image: ghcr.io/sunet/ill-bridge-backend:0.2.8
     container_name: ill-scheduler
     logging: *default-logging
     command: python -m ill_bridge.jobs.scheduler
@@ -147,9 +151,23 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  nginx:
+    image: nginx:1.29-alpine
+    container_name: ill-nginx
+    logging: *default-logging
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      api:
+        condition: service_started
+
   # Handled via Procrastinate (scheduler + procrastinate-tasks)
   # effect-dispatcher:
-  #   image: ghcr.io/sunet/ill-bridge-backend:0.2.7
+  #   image: ghcr.io/sunet/ill-bridge-backend:0.2.8
   #   logging: *default-logging
   #   command: python -m ill_bridge.jobs.dispatch_effects
   #   environment: *backend_env

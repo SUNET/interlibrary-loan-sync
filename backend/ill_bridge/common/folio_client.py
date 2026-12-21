@@ -312,12 +312,37 @@ async def get_folio_patron_group(
     return patron_group
 
 
+async def generate_next_barcode(
+    client: FolioApiClient,
+    *,
+    generator: str,
+    sequence: str,
+) -> str:
+    """Request the next barcode from mod-service-interaction (consumes a sequence number)."""
+    response = await client.get(
+        "servint/numberGenerators/getNextNumber",
+        params={"generator": generator, "sequence": sequence},
+    )
+    response.raise_for_status()
+    data = response.json()
+    status = data.get("status")
+    next_value = data.get("nextValue")
+    if status not in ("OK", "WARNING") or not next_value:
+        raise RuntimeError(f"Number generator returned error: {data}")
+    if status == "WARNING":
+        print(f"[WARN] number generator warning: {data.get('message') or data}")
+    return str(next_value)
+
+
 async def create_folio_requesting_library(
     client: FolioApiClient,
     receiving_library: ReceivingLibrary | LibraryInformation,
     patron_group_id: str,
     *,
     address_type_id: str | None = None,
+    barcode: str | None = None,
+    generator: str | None = None,
+    sequence: str | None = None,
 ) -> dict:
     """Create a FOLIO requesting library unless it already exists."""
     username = receiving_library.library_code
@@ -376,7 +401,12 @@ async def create_folio_requesting_library(
             }
         ]
 
-    payload = {
+    if barcode is None and generator and sequence:
+        barcode = await generate_next_barcode(
+            client, generator=generator, sequence=sequence
+        )
+
+    payload: dict[str, Any] = {
         "active": True,
         "personal": personal,
         "username": receiving_library.library_code,
@@ -386,6 +416,8 @@ async def create_folio_requesting_library(
         "id": str(uuid.uuid4()),
         "departments": [],
     }
+    if barcode is not None:
+        payload["barcode"] = barcode
     response = await client.post("users", json_data=payload)
     response.raise_for_status()
     return {

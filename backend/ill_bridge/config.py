@@ -172,6 +172,20 @@ class Settings(BaseSettings):
             "FOLIO_SECRET_BTH",
         ),
     )
+    folio_default_number_generator_bth: str = Field(
+        default="fcd2d3d5-c7b8-4328-9b4a-067441f35bfb",
+        validation_alias=AliasChoices(
+            "ILL_FOLIO_DEFAULT_NUMBER_GENERATOR_BTH",
+            "FOLIO_DEFAULT_NUMBER_GENERATOR_BTH",
+        ),
+    )
+    folio_default_number_sequence_bth: str = Field(
+        default="29d3841e-9124-4dca-a3e7-db95c4ae5016",
+        validation_alias=AliasChoices(
+            "ILL_FOLIO_DEFAULT_NUMBER_SEQUENCE_BTH",
+            "FOLIO_DEFAULT_NUMBER_SEQUENCE_BTH",
+        ),
+    )
     folio_tenant_hh: str = Field(
         default="diku",
         validation_alias=AliasChoices("ILL_FOLIO_TENANT_HH", "FOLIO_TENANT_HH"),
@@ -198,6 +212,20 @@ class Settings(BaseSettings):
             "ILL_FOLIO_SECRET_HH",
             "ILL_FOLIO_TENANT_SECRET_HH",
             "FOLIO_SECRET_HH",
+        ),
+    )
+    folio_default_number_generator_hh: str = Field(
+        default="7253d23c-1b81-4575-83f6-19f61c780caa",
+        validation_alias=AliasChoices(
+            "ILL_FOLIO_DEFAULT_NUMBER_GENERATOR_HH",
+            "FOLIO_DEFAULT_NUMBER_GENERATOR_HH",
+        ),
+    )
+    folio_default_number_sequence_hh: str = Field(
+        default="2721d06b-ab1a-4485-8daa-2f9c6f3a17c6",
+        validation_alias=AliasChoices(
+            "ILL_FOLIO_DEFAULT_NUMBER_SEQUENCE_HH",
+            "FOLIO_DEFAULT_NUMBER_SEQUENCE_HH",
         ),
     )
     folio_tenant_mdu: str = Field(
@@ -399,6 +427,19 @@ class Settings(BaseSettings):
             else default_secret
         )
         return library_tenant, folio_tenant, folio_realm, username, secret
+
+    def get_folio_number_generator(
+        self, tenant_key: str | None = None
+    ) -> tuple[str | None, str | None]:
+        """Resolve (generator, sequence) for a tenant."""
+        library_tenant = (tenant_key or self.tenant_name or "bth").strip().lower()
+        generator = getattr(
+            self, f"folio_default_number_generator_{library_tenant}", None
+        )
+        sequence = getattr(
+            self, f"folio_default_number_sequence_{library_tenant}", None
+        )
+        return generator, sequence
 
 
 def _accepted_env_names() -> set[str]:

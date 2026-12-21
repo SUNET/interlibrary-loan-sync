@@ -56,7 +56,7 @@ from ill_bridge.common.states import (
     FolioUserStatus,
     ProcessingState,
 )
-from ill_bridge.config import FOLIO_TENANT_PATRON_GROUPS, Settings
+from ill_bridge.config import FOLIO_TENANT_PATRON_GROUPS, Settings, get_settings
 from ill_bridge.database.models import (
     BorrowingOrders,
     EffectQueue,
@@ -302,6 +302,10 @@ async def add_requesting_library(ctx: EffectContext) -> EffectOutcome:
             folio_client, "Postadress"
         ) or await get_address_type_id(folio_client, "postal_address")
 
+        generator, sequence = get_settings(
+            strict_env=False
+        ).get_folio_number_generator(ctx.tenant.folio_tenant_key)
+
         logger.info(
             "creating FOLIO requesting library for tenant %s: %s (address_type_id=%s)",
             ctx.tenant.id,
@@ -313,6 +317,8 @@ async def add_requesting_library(ctx: EffectContext) -> EffectOutcome:
             receiving_library=library_target,
             patron_group_id=patron_group.uuid,
             address_type_id=address_type_id,
+            generator=generator,
+            sequence=sequence,
         )
     except (httpx2.HTTPStatusError, httpx2.RequestError) as exc:
         return _outcome_from_http_error(exc, idempotent=True)
